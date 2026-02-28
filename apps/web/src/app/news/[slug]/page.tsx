@@ -12,8 +12,9 @@ async function getNews(slug: string) {
   }
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const news = await getNews(params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const news = await getNews(slug);
   if (!news) return { title: 'Новость не найдена' };
   return {
     title: news.metaTitle || news.title,
@@ -26,8 +27,9 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function NewsDetailPage({ params }: { params: { slug: string } }) {
-  const news = await getNews(params.slug);
+export default async function NewsDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const news = await getNews(slug);
   if (!news) notFound();
 
   return (
