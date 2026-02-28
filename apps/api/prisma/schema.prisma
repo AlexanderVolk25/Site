@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               String   @id @default(cuid())
+  email            String   @unique
+  passwordHash     String?
+  username         String   @unique
+  minecraftUuid    String?  @unique
+  minecraftUsername String?
+  discordId        String?  @unique
+  role             Role     @default(USER)
+  emailVerified    Boolean  @default(false)
+  emailVerifyToken String?
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean  @default(false)
+  linkCode         String?  @unique
+  linkCodeExpiry   DateTime?
+  balance          Float    @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  orders           Order[]
+  tickets          Ticket[]
+  auditLogs        AuditLog[]
+
+  @@map("users")
+}
+
+enum Role {
+  USER
+  MODERATOR
+  ADMIN
+  SUPERADMIN
+}
+
+model NewsCategory {
+  id        String @id @default(cuid())
+  name      String
+  slug      String @unique
+  news      News[]
+
+  @@map("news_categories")
+}
+
+model News {
+  id          String       @id @default(cuid())
+  title       String
+  slug        String       @unique
+  excerpt     String?
+  content     String
+  imageUrl    String?
+  published   Boolean      @default(false)
+  publishedAt DateTime?
+  categoryId  String?
+  category    NewsCategory? @relation(fields: [categoryId], references: [id])
+  metaTitle   String?
+  metaDesc    String?
+  ogImage     String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@map("news")
+}
+
+model ShopCategory {
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int           @default(0)
+  products    ShopProduct[]
+
+  @@map("shop_categories")
+}
+
+model ShopProduct {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  description String?
+  imageUrl    String?
+  price       Float
+  oldPrice    Float?
+  categoryId  String
+  category    ShopCategory @relation(fields: [categoryId], references: [id])
+  commands    String[]
+  featured    Boolean      @default(false)
+  active      Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  orderItems  OrderItem[]
+
+  @@map("shop_products")
+}
+
+model PromoCode {
+  id            String      @id @default(cuid())
+  code          String      @unique
+  type          PromoType
+  value         Float
+  maxUses       Int?
+  usedCount     Int         @default(0)
+  expiresAt     DateTime?
+  active        Boolean     @default(true)
+  productIds    String[]
+  categoryIds   String[]
+  createdAt     DateTime    @default(now())
+
+  orders        Order[]
+
+  @@map("promo_codes")
+}
+
+enum PromoType {
+  PERCENT
+  FIXED
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  userId          String
+  user            User        @relation(fields: [userId], references: [id])
+  status          OrderStatus @default(PENDING)
+  totalAmount     Float
+  discountAmount  Float       @default(0)
+  finalAmount     Float
+  promoCodeId     String?
+  promoCode       PromoCode?  @relation(fields: [promoCodeId], references: [id])
+  paymentId       String?     @unique
+  paymentProvider String?
+  deliveryStatus  DeliveryStatus @default(PENDING)
+  deliveryAttempts Int        @default(0)
+  deliveryLog     String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  items           OrderItem[]
+
+  @@map("orders")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum DeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+  PARTIAL
+}
+
+model OrderItem {
+  id        String      @id @default(cuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id])
+  productId String
+  product   ShopProduct @relation(fields: [productId], references: [id])
+  quantity  Int         @default(1)
+  price     Float
+
+  @@map("order_items")
+}
+
+model Ticket {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id])
+  subject    String
+  message    String
+  status     TicketStatus @default(OPEN)
+  adminReply String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@map("tickets")
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+model SiteSettings {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  updatedAt   DateTime @updatedAt
+
+  @@map("site_settings")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  entity    String?
+  entityId  String?
+  details   String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@map("audit_logs")
+}
