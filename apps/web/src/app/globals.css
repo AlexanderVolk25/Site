@@ -1,0 +1,55 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --mc-green: #5aac44;
+  --mc-dark: #1a1a2e;
+  --mc-panel: #2a2a3e;
+}
+
+body {
+  background-color: #0f0f1a;
+  color: #e5e5e5;
+  font-family: 'Inter', sans-serif;
+}
+
+.minecraft-btn {
+  @apply font-minecraft text-xs px-6 py-3 bg-mc-green hover:bg-mc-darkgreen text-white border-2 border-mc-darkgreen cursor-pointer transition-all duration-150 select-none;
+  box-shadow: 0 4px 0 #2d5a20, 0 5px 6px rgba(0,0,0,0.5);
+  image-rendering: pixelated;
+}
+
+.minecraft-btn:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+.minecraft-btn-red {
+  @apply font-minecraft text-xs px-6 py-3 bg-red-600 hover:bg-red-700 text-white border-2 border-red-800 cursor-pointer transition-all duration-150 select-none;
+  box-shadow: 0 4px 0 #7f1d1d, 0 5px 6px rgba(0,0,0,0.5);
+}
+
+.mc-panel {
+  @apply bg-mc-panel border-2 border-mc-border rounded;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+}
+
+.mc-input {
+  @apply bg-mc-darker border-2 border-mc-border text-white px-3 py-2 w-full focus:outline-none focus:border-mc-green transition-colors;
+}
+
+.pixel-border {
+  border-style: solid;
+  border-width: 4px;
+  border-image-slice: 4;
+  border-image-width: 4;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #1a1a2e; }
+::-webkit-scrollbar-thumb { background: #3d3d5c; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #5aac44; }

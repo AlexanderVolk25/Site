@@ -1,0 +1,18 @@
+name: MCBridge
+version: '${project.version}'
+main: com.mycraftserver.mcbridge.MCBridgePlugin
+api-version: '1.20'
+description: Bridge plugin for Minecraft server website integration
+authors: [MyCraft Team]
+commands:
+  link:
+    description: Link your Minecraft account to the website
+    usage: /link <code>
+    permission: mcbridge.link
+permissions:
+  mcbridge.link:
+    description: Allows using /link command
+    default: true
+  mcbridge.admin:
+    description: Admin permissions for bridge plugin
+    default: op

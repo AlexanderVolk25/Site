@@ -1,0 +1,95 @@
+# ============================================================
+# .htaccess for Next.js static export on LiteSpeed / Apache
+# Hosting: goldmine.myarena.site (MyArena, LSAPI)
+# ============================================================
+
+# Disable directory listing
+Options -Indexes
+
+# UTF-8 encoding
+AddDefaultCharset UTF-8
+
+# ─── Compression (LiteSpeed has mod_deflate built in) ───────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css
+    AddOutputFilterByType DEFLATE application/javascript application/json
+    AddOutputFilterByType DEFLATE image/svg+xml application/xml
+    # Note: woff2 fonts are already compressed internally; skip them
+</IfModule>
+
+# ─── Browser caching for static assets ──────────────────────
+<IfModule mod_expires.c>
+    ExpiresActive On
+    # Immutable Next.js hashed chunks (cache 1 year)
+    <FilesMatch "\.(js|css|woff2|woff|ttf|otf|eot)$">
+        ExpiresDefault "access plus 1 year"
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+    # Images (cache 30 days)
+    <FilesMatch "\.(jpg|jpeg|png|gif|webp|svg|ico)$">
+        ExpiresDefault "access plus 30 days"
+        Header set Cache-Control "public, max-age=2592000"
+    </FilesMatch>
+    # HTML pages (cache 1 hour — so content updates appear quickly)
+    <FilesMatch "\.html$">
+        ExpiresDefault "access plus 1 hour"
+        Header set Cache-Control "public, max-age=3600, must-revalidate"
+    </FilesMatch>
+</IfModule>
+
+# ─── Security headers ────────────────────────────────────────
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-XSS-Protection "1; mode=block"
+    # Remove server signature
+    Header unset Server
+    Header unset X-Powered-By
+</IfModule>
+
+# ─── URL rewriting ───────────────────────────────────────────
+# Next.js static export with trailingSlash:true creates:
+#   /          → index.html
+#   /news/     → news/index.html
+#   /shop/     → shop/index.html
+#   etc.
+# Apache/LiteSpeed serves directory/index.html automatically
+# via DirectoryIndex. The rules below handle edge cases.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # 1. Pass through real files and directories unchanged
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # 2. Add trailing slash if the corresponding directory exists
+    #    (e.g. /news → /news/)
+    RewriteCond %{REQUEST_URI} !/$
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI} -d
+    RewriteRule ^(.*)$ /$1/ [R=301,L]
+
+    # 3. Serve page/index.html for paths without extension
+    RewriteCond %{REQUEST_URI} !/$
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}/index.html -f
+    RewriteRule ^(.+?)/?$ /$1/index.html [L]
+</IfModule>
+
+# ─── API reverse proxy (optional) ───────────────────────────
+# Uncomment if mod_proxy is available on your MyArena plan and
+# your NestJS API is running on a VPS.
+# Replace YOUR_VPS_IP with the actual IP or domain of the VPS.
+#
+# <IfModule mod_proxy.c>
+#     ProxyPreserveHost Off
+#     ProxyPass        /api/ http://YOUR_VPS_IP:3001/api/
+#     ProxyPassReverse /api/ http://YOUR_VPS_IP:3001/api/
+# </IfModule>
+
+# ─── Custom error pages ──────────────────────────────────────
+ErrorDocument 404 /404/index.html
+ErrorDocument 500 /500/index.html
