@@ -38,7 +38,7 @@ const handler = NextAuth({
   pages: {
     signIn: '/auth/login',
   },
-  secret: process.env.JWT_SECRET || 'secret',
+  secret: process.env.NEXTAUTH_SECRET || process.env.JWT_SECRET || 'insecure-default-change-in-production',
 });
 
 export { handler as GET, handler as POST };

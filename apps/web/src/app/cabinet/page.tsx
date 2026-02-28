@@ -18,7 +18,7 @@ export default function CabinetPage() {
       .then(r => setProfile(r.data))
       .catch(() => router.push('/auth/login'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [router]);
 
   const generateCode = async () => {
     const token = localStorage.getItem('token');

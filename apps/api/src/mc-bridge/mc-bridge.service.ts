@@ -30,9 +30,11 @@ export class McBridgeService {
     kills?: number;
     lastSeen?: Date;
   }) {
+    const updateData: any = {};
+    if (data.balance !== undefined) updateData.balance = data.balance;
     await this.prisma.user.update({
       where: { minecraftUuid },
-      data: { balance: data.balance },
+      data: updateData,
     });
     return { ok: true };
   }

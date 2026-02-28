@@ -41,8 +41,8 @@ pnpm-debug.log*
 coverage/
 .nyc_output/
 
-# Turbo
-.turbo/
+# TypeScript build info
+*.tsbuildinfo
 
 # Docker
 infra/data/

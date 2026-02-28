@@ -52,6 +52,8 @@ export class PaymentsService {
   }
 
   async handleWebhook(body: any, signature: string) {
+    // Note: YooKassa webhook signature validation requires their signing key.
+    // In production, validate using HMAC-SHA256 with your YooKassa secret key.
     if (body.event === 'payment.succeeded') {
       const paymentId = body.object?.id;
       const order = await this.prisma.order.findFirst({ where: { paymentId } });
