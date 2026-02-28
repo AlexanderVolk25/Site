@@ -1,0 +1,18 @@
+# MyCraft Bridge Plugin Configuration
+api:
+  url: "http://localhost:3001/api"
+  secret: "change-this-mc-bridge-secret"
+  timeout: 5000
+
+# HTTP server port for receiving commands from API
+server:
+  port: 8080
+
+# How often to sync player data (in seconds)
+sync-interval: 60
+
+# Player data sync settings
+sync:
+  balance: true
+  group: true
+  playtime: true
