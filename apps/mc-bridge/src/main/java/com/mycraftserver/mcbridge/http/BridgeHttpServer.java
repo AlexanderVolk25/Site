@@ -23,6 +23,8 @@ public class BridgeHttpServer {
     }
 
     public void start() throws IOException {
+        // Binds to all interfaces so the API container can reach this server in Docker;
+        // access is protected by X-Bridge-Secret header verification.
         server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         server.createContext("/execute", this::handleExecute);
         server.createContext("/health", this::handleHealth);
@@ -66,7 +68,10 @@ public class BridgeHttpServer {
                 }
                 // Notify API of successful delivery
                 plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
-                    plugin.getApiClient().executeCommands(commands, finalOrderId);
+                    boolean confirmed = plugin.getApiClient().executeCommands(commands, finalOrderId);
+                    if (!confirmed) {
+                        logger.warning("Delivery confirmation failed for orderId: " + finalOrderId);
+                    }
                 });
             });
         }
