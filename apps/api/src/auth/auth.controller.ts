@@ -1,6 +1,5 @@
-import { Controller, Post, Body, Get, UseGuards, Req, Res, HttpCode } from '@nestjs/common';
+import { Controller, Post, Body, Get, UseGuards, HttpCode } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
@@ -23,18 +22,6 @@ export class AuthController {
   @ApiOperation({ summary: 'Login' })
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
-  }
-
-  @Get('discord')
-  @UseGuards(AuthGuard('discord'))
-  discordAuth() {}
-
-  @Get('discord/callback')
-  @UseGuards(AuthGuard('discord'))
-  async discordCallback(@Req() req: any, @Res() res: any) {
-    const result = await this.authService.discordCallback(req.user);
-    const webUrl = process.env.WEB_URL || 'http://localhost:3000';
-    res.redirect(`${webUrl}/auth/callback?token=${result.token}`);
   }
 
   @Get('link-code')

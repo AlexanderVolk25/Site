@@ -35,7 +35,6 @@ export function Footer() {
             <div className="text-white font-semibold mb-3">Мы в соцсетях</div>
             <div className="space-y-2">
               {[
-                [process.env.NEXT_PUBLIC_DISCORD_URL || '#', 'Discord'],
                 [process.env.NEXT_PUBLIC_VK_URL || '#', 'VKontakte'],
                 [process.env.NEXT_PUBLIC_TELEGRAM_URL || '#', 'Telegram'],
               ].map(([href, label]) => (

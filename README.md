@@ -7,170 +7,88 @@ A complete Minecraft server website with auto-donation (RU, rubles) and admin pa
 - 🎮 **Server monitoring** - real-time status, online players, MOTD
 - 📰 **News system** - categories, search, SEO
 - 🏪 **Shop** - product catalog, cart, promo codes, YooKassa payments
-- 👤 **User accounts** - email registration, Discord OAuth
+- 👤 **User accounts** - email registration
 - ⛏️ **Minecraft integration** - account linking via `/link`, player data sync, auto-delivery
 - 🏆 **Top rankings** - balance, kills, playtime
 - ⚙️ **Admin panel** - news, shop, orders, users, audit log
-- 🎫 **Support tickets** - Discord/Telegram notifications
+- 🎫 **Support tickets** - VK bot + Telegram bot notifications; admin can reply from VK
 
 ## Tech Stack
 
 | Component | Technology |
 |-----------|-----------|
-| Frontend | Next.js 14, Tailwind CSS |
+| Frontend | Next.js 15, Tailwind CSS |
 | Backend | NestJS, Prisma |
 | Database | PostgreSQL |
 | Cache | Redis |
 | Payments | YooKassa |
+| Notifications | VK Bot API, Telegram Bot API |
 | Plugin | Java/Paper API |
 | Infrastructure | Docker Compose, Nginx |
 
 ## Quick Start
 
-### Prerequisites
-
-- Docker & Docker Compose
-- Node.js 18+ & pnpm 8+ (for development)
-- Java 17+ (for Minecraft plugin)
-
-### 1. Clone & Configure
+📖 **See [SETUP.md](./SETUP.md) for the full step-by-step guide (in Russian).**
 
 ```bash
 git clone https://github.com/AlexanderVolk25/Site
 cd Site
 cp .env.example .env
-# Edit .env with your settings
-```
-
-### 2. Required Environment Variables
-
-Edit `.env`:
-
-```env
-# Database
-POSTGRES_PASSWORD=your-strong-password
-DATABASE_URL=postgresql://postgres:your-strong-password@postgres:5432/minecraft_site
-
-# JWT - MUST change in production!
-JWT_SECRET=your-very-long-random-secret-key
-
-# Your domain
-API_URL=https://yourdomain.com
-WEB_URL=https://yourdomain.com
-
-# YooKassa (get from yookassa.ru)
-YOOKASSA_SHOP_ID=your-shop-id
-YOOKASSA_SECRET_KEY=your-secret-key
-
-# Minecraft Bridge
-MC_BRIDGE_SECRET=your-bridge-secret
-MC_SERVER_HOST=minecraft-server-ip
-
-# Email (for notifications)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your@gmail.com
-SMTP_PASS=your-app-password
-
-# Public frontend vars
-NEXT_PUBLIC_SERVER_IP=play.yourdomain.com
-NEXT_PUBLIC_API_URL=https://yourdomain.com
-NEXT_PUBLIC_DISCORD_URL=https://discord.gg/your-server
-```
-
-### 3. Deploy with Docker
-
-```bash
+# Edit .env with your settings (see SETUP.md)
 cd infra
-docker-compose up -d
+docker compose up -d
+docker compose exec api npx prisma migrate deploy
+docker compose exec api npx prisma db seed
 ```
 
 The site will be available at:
-- **Website**: http://localhost:3000
-- **API**: http://localhost:3001
+- **Website**: http://localhost (via Nginx) or http://localhost:3000
 - **API Docs**: http://localhost:3001/api/docs
-- **Via Nginx**: http://localhost:80
 
-### 4. Seed Demo Data
+## VK Bot (Support Tickets)
 
-```bash
-docker-compose exec api npx prisma db seed
+Tickets are sent to VK via the VK Bot API. The admin can reply directly from VK — replies are saved back to the ticket automatically via VK Callback API.
+
+Required env vars:
+```env
+VK_BOT_TOKEN=          # Community token with messages permission
+VK_ADMIN_PEER_ID=      # VK user ID or chat ID to receive notifications
+VK_GROUP_ID=           # VK group/community ID (number)
+VK_CALLBACK_SECRET=    # Optional secret for Callback API verification
+VK_CONFIRMATION_STRING= # Confirmation string from VK Callback API settings
 ```
 
-### 5. Install Minecraft Plugin
-
-1. Build the plugin:
-```bash
-cd apps/mc-bridge
-mvn package
+Callback webhook URL to register in VK group settings:
+```
+https://yourdomain.com/api/support/vk-callback
 ```
 
-2. Copy `target/mc-bridge-1.0.0.jar` to your Paper server's `plugins/` folder
+## Telegram Bot (Support Tickets)
 
-3. Configure `plugins/MCBridge/config.yml`:
-```yaml
-api:
-  url: "https://yourdomain.com/api"
-  secret: "same-as-MC_BRIDGE_SECRET-in-env"
-```
-
-4. Restart your Minecraft server
-
-5. Test: Join the server and run `/link TESTCODE`
-
-## Development
-
-### Install dependencies
-```bash
-pnpm install
-```
-
-### Start development servers
-```bash
-pnpm dev
-```
-
-### Run API only
-```bash
-cd apps/api
-pnpm dev
-```
-
-### Database migrations
-```bash
-cd apps/api
-npx prisma migrate dev
-npx prisma db seed
-```
-
-## Admin Panel
-
-Access admin panel at `/admin`.
-
-Default admin: Set via database - update a user's role to `ADMIN`:
-```sql
-UPDATE users SET role = 'ADMIN' WHERE email = 'your@email.com';
+```env
+TELEGRAM_BOT_TOKEN=    # Token from @BotFather
+TELEGRAM_CHAT_ID=      # Your chat/group ID
 ```
 
 ## Payment Integration (YooKassa)
 
 1. Register at [yookassa.ru](https://yookassa.ru)
 2. Get Shop ID and Secret Key
-3. Set webhook URL in YooKassa dashboard: `https://yourdomain.com/api/payments/webhook`
+3. Set webhook URL: `https://yourdomain.com/api/payments/webhook`
 4. Add to `.env`: `YOOKASSA_SHOP_ID` and `YOOKASSA_SECRET_KEY`
 
-## Security Notes
+## Admin Panel
 
-- Change ALL secrets in `.env` before production deployment
-- Enable HTTPS in `infra/nginx/nginx.conf`
-- Use strong passwords for PostgreSQL
-- The MC Bridge secret must match between API and plugin config
-- Rate limiting is configured in Nginx
+Access at `/admin`. To create the first admin:
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = 'your@email.com';
+```
 
 ## Project Structure
 
 ```
-minecraft-site/
+Site/
 ├── apps/
 │   ├── web/          # Next.js frontend
 │   ├── api/          # NestJS backend
@@ -178,8 +96,8 @@ minecraft-site/
 ├── infra/
 │   ├── docker-compose.yml
 │   └── nginx/
-│       └── nginx.conf
 ├── docs/
+├── SETUP.md          # Full setup guide (Russian)
 └── .env.example
 ```
 

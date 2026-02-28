@@ -1,6 +1,5 @@
 export function SocialLinks() {
   const links = [
-    { name: 'Discord', url: process.env.NEXT_PUBLIC_DISCORD_URL || '#', icon: '💬', color: 'hover:border-indigo-500' },
     { name: 'VKontakte', url: process.env.NEXT_PUBLIC_VK_URL || '#', icon: '📘', color: 'hover:border-blue-500' },
     { name: 'Telegram', url: process.env.NEXT_PUBLIC_TELEGRAM_URL || '#', icon: '✈️', color: 'hover:border-sky-500' },
   ];

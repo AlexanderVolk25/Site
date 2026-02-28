@@ -177,15 +177,16 @@ model OrderItem {
 }
 
 model Ticket {
-  id         String       @id @default(cuid())
-  userId     String
-  user       User         @relation(fields: [userId], references: [id])
-  subject    String
-  message    String
-  status     TicketStatus @default(OPEN)
-  adminReply String?
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
+  id           String       @id @default(cuid())
+  userId       String
+  user         User         @relation(fields: [userId], references: [id])
+  subject      String
+  message      String
+  status       TicketStatus @default(OPEN)
+  adminReply   String?
+  vkMessageId  Int?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
   @@map("tickets")
 }

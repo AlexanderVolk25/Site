@@ -49,25 +49,6 @@ export class AuthService {
     return { token, user: this.sanitize(user) };
   }
 
-  async discordCallback(profile: any) {
-    let user = await this.prisma.user.findUnique({ where: { discordId: profile.id } });
-
-    if (!user) {
-      const username = `discord_${profile.username}`.slice(0, 20);
-      user = await this.prisma.user.create({
-        data: {
-          email: profile.email || `${profile.id}@discord.invalid`,
-          username,
-          discordId: profile.id,
-          emailVerified: !!profile.email,
-        },
-      });
-    }
-
-    const token = this.jwtService.sign({ sub: user.id, role: user.role });
-    return { token, user: this.sanitize(user) };
-  }
-
   async generateLinkCode(userId: string) {
     const code = randomBytes(4).toString('hex').toUpperCase();
     const expiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
