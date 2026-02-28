@@ -12,6 +12,39 @@ async function getNews(slug: string) {
   }
 }
 
+/**
+ * Pre-generate all published news pages for static export (`output: 'export'`).
+ * If the API is unavailable at build time, returns [] — the home/news-list
+ * page still works because it fetches client-side.
+ *
+ * NOTE: fetches up to 500 articles per page (2 pages max = 1000 total).
+ * If you have more than 1000 news articles, increase maxPages or the limit.
+ */
+export async function generateStaticParams() {
+  try {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+    const limit = 100;
+    const maxPages = 10; // generates up to 1000 articles
+    const slugs: Array<{ slug: string }> = [];
+
+    for (let page = 1; page <= maxPages; page++) {
+      const res = await fetch(
+        `${apiUrl}/api/news?limit=${limit}&page=${page}`,
+        { cache: 'no-store' },
+      );
+      if (!res.ok) break;
+      const data = await res.json();
+      const items: Array<{ slug: string }> = data.items ?? [];
+      slugs.push(...items.map((n) => ({ slug: n.slug })));
+      if (page >= (data.pages ?? 1)) break; // no more pages
+    }
+
+    return slugs;
+  } catch {
+    return [];
+  }
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const news = await getNews(slug);

@@ -18,6 +18,7 @@
 10. [Локальная разработка (без Docker)](#10-локальная-разработка-без-docker)
 11. [Создание администратора](#11-создание-администратора)
 12. [Возможные проблемы](#12-возможные-проблемы)
+13. [Развёртывание на MyArena (goldmine.myarena.site)](#13-развёртывание-на-myarena-goldminemyarenasitе)
 
 ---
 
@@ -497,3 +498,209 @@ docker compose down
 # Остановить всё и удалить данные
 docker compose down -v
 ```
+
+---
+
+## 13. Развёртывание на MyArena (goldmine.myarena.site)
+
+### Что такое MyArena-хостинг?
+
+MyArena предоставляет **PHP-хостинг на LiteSpeed (LSAPI)**. Это стандартный shared-хостинг — он умеет обслуживать PHP-страницы и статические файлы, но **не умеет запускать Node.js-процессы** (Next.js, NestJS).
+
+Поэтому проект разворачивается в **два уровня**:
+
+| Компонент | Где хостить |
+|-----------|-------------|
+| Фронтенд (Next.js, статические файлы) | **MyArena** `goldmine.myarena.site` |
+| API (NestJS + PostgreSQL + Redis) | **VPS** — отдельный сервер |
+
+> ⚠️ Если у вас нет VPS, арендуйте его у MyArena или другого провайдера (минимум 1 ГБ RAM). Инструкция по запуску API на VPS — в разделах 3–11 этого файла.
+
+---
+
+### 13.1. Параметры хостинга
+
+| Параметр | Значение |
+|----------|---------|
+| Домен | `goldmine.myarena.site` |
+| Корень сайта | `www/goldmine.myarena.site` |
+| IP сервера | `46.174.50.8` |
+| Сервер | LiteSpeed (LSAPI) |
+| PHP | 5.4.45 (alt) |
+
+---
+
+### 13.2. Подготовка API на VPS
+
+Перед деплоем фронтенда убедитесь, что API уже работает на VPS и доступен по публичному адресу (например, `https://api.goldmine.myarena.site` или `http://46.xxx.yyy.zzz:3001`).
+
+```bash
+# На VPS — запустить API через Docker
+git clone https://github.com/AlexanderVolk25/Site.git
+cd Site
+cp .env.example .env
+# Заполните .env (DATABASE_URL, JWT_SECRET и т.д.)
+# Установите WEB_URL=https://goldmine.myarena.site
+cd infra
+docker compose up -d postgres redis api
+docker compose exec api npx prisma migrate deploy
+```
+
+Проверьте доступность API:
+```
+curl https://ВАШ_VPS/api/health
+```
+
+---
+
+### 13.3. Настройка переменных для статического деплоя
+
+В файле `.env` в корне проекта заполните:
+
+```env
+# URL вашего API на VPS (обязательно HTTPS в продакшне)
+NEXT_PUBLIC_API_URL=https://api.goldmine.myarena.site
+
+# На стороне API: разрешить CORS с фронтенда
+WEB_URL=https://goldmine.myarena.site
+
+# FTP-доступ к MyArena (из панели управления → FTP-аккаунты)
+FTP_HOST=46.174.50.8
+FTP_USER=ВАШ_FTP_ЛОГИН
+FTP_PASS=ВАШ_FTP_ПАРОЛЬ
+FTP_REMOTE_DIR=www/goldmine.myarena.site
+```
+
+---
+
+### 13.4. Сборка статического фронтенда
+
+```bash
+# В корне проекта
+NEXT_OUTPUT=export \
+NEXT_PUBLIC_API_URL=https://api.goldmine.myarena.site \
+pnpm --filter web build
+```
+
+После успешной сборки статические файлы находятся в:
+```
+apps/web/out/
+```
+
+Структура выглядит так:
+```
+out/
+├── index.html          ← главная страница
+├── news/
+│   └── index.html      ← список новостей
+├── shop/
+│   └── index.html      ← магазин
+├── _next/
+│   └── static/         ← JS/CSS бандлы
+└── ...
+```
+
+---
+
+### 13.5. Автоматический деплой скриптом
+
+Скрипт `infra/myarena/deploy-myarena.sh` собирает фронтенд и загружает файлы на хостинг по FTP.
+
+#### Установите lftp
+
+```bash
+# Ubuntu / Debian
+sudo apt install lftp
+
+# macOS
+brew install lftp
+```
+
+#### Запустите деплой
+
+```bash
+chmod +x infra/myarena/deploy-myarena.sh
+./infra/myarena/deploy-myarena.sh
+```
+
+Скрипт:
+1. Устанавливает зависимости (`pnpm install`)
+2. Собирает статический экспорт (`NEXT_OUTPUT=export pnpm build`)
+3. Загружает содержимое `apps/web/out/` в `www/goldmine.myarena.site` по FTP
+4. Заменяет только изменившиеся файлы (`--delete`)
+
+---
+
+### 13.6. Ручной деплой через FileZilla
+
+Если lftp недоступен или нужен GUI:
+
+1. Скачайте [FileZilla](https://filezilla-project.org/)
+2. Подключитесь:
+   - Хост: `46.174.50.8`
+   - Пользователь/пароль: из панели управления MyArena
+   - Порт: `21` (FTP)
+3. Перейдите в папку `www/goldmine.myarena.site` на сервере
+4. Загрузите **содержимое** (не саму папку) `apps/web/out/` на сервер
+
+> ⚠️ Загружайте именно **содержимое** `out/`, а не папку `out` целиком!
+
+---
+
+### 13.7. Что происходит на хостинге
+
+Файл `apps/web/public/.htaccess` автоматически попадает в сборку и загружается в корень сайта. Он настраивает LiteSpeed:
+
+- Отключает листинг папок
+- Включает сжатие (gzip)
+- Устанавливает заголовки кэширования (`_next/static` — 1 год, HTML — 1 час)
+- Корректно маршрутизирует URL вида `/news/` → `news/index.html`
+- Добавляет заголовки безопасности
+
+---
+
+### 13.8. Проверка деплоя
+
+После загрузки откройте в браузере:
+
+```
+https://goldmine.myarena.site
+```
+
+| Страница | Что должно открыться |
+|----------|---------------------|
+| `/` | Главная страница (с данными сервера из API) |
+| `/news/` | Список новостей (загружается из API) |
+| `/shop/` | Магазин |
+| `/auth/login` | Страница входа |
+
+> Если страницы открываются, но данные не загружаются — проверьте, что API доступен по `NEXT_PUBLIC_API_URL` и CORS настроен на `https://goldmine.myarena.site`.
+
+---
+
+### 13.9. Возможные проблемы на MyArena
+
+#### Ошибка 403 Forbidden
+
+Убедитесь, что `.htaccess` загрузился в корень `www/goldmine.myarena.site/`. На некоторых хостингах `.htaccess` нужно включить в настройках панели.
+
+#### Страницы возвращают 404
+
+Убедитесь, что `trailingSlash: true` включён в сборке (`NEXT_OUTPUT=export` включает его автоматически). Файлы должны иметь путь вида `news/index.html`, а не `news.html`.
+
+#### API не отвечает (CORS error в консоли)
+
+В `.env` на VPS (где работает NestJS) должна быть установлена переменная:
+```env
+WEB_URL=https://goldmine.myarena.site
+```
+Перезапустите API: `docker compose restart api`.
+
+#### FTP-загрузка зависает
+
+Попробуйте пассивный режим FTP в FileZilla:
+**Правка → Настройки → Соединение → FTP → Пассивный режим (PASV)**.
+
+#### Нет поддержки mod_proxy
+
+MyArena shared hosting в большинстве тарифов **не включает mod_proxy**. Это значит, что раздел API proxy в `.htaccess` работать не будет. API должен быть на отдельном VPS с собственным доменом/IP.
